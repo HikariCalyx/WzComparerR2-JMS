@@ -805,6 +805,7 @@ namespace WzComparerR2.CharaSim
                 case GearType.arcaneSymbol: return "アーケインシンボル";
                 case GearType.authenticSymbol: return "オーセンティックシンボル";
                 case GearType.grandAuthenticSymbol: return "グランドオーセンティックシンボル";
+                case GearType.primeAuthenticSymbol: return "プライムオーセンティックシンボル";
 
                 case GearType.jewel: return "宝玉";
 
