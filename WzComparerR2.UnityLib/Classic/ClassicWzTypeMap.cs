@@ -13,7 +13,7 @@ namespace WzComparerR2.UnityLib.Classic
     /// <para>
     /// 対応関係: <c>Character/*</c> → Character、<c>Item/*</c> → Item、<c>Mob/*</c> → Mob、
     /// <c>Npc/*</c> → Npc、<c>Map/*</c> → Map、<c>Skill/*</c> → Skill、<c>Quest/*</c> → Quest、
-    /// <c>String/*</c> → String、<c>Sound/*</c> → Sound…という対応です。
+    /// <c>String/*</c> → String、<c>Sound/*</c> → Sound、<c>Feature/*</c> → Feature…という対応です。
     /// </para>
     /// </summary>
     public static class ClassicWzTypeMap
@@ -41,6 +41,8 @@ namespace WzComparerR2.UnityLib.Classic
                     return Wz_Type.Effect;
                 case "etc":
                     return Wz_Type.Etc;
+                case "feature":
+                    return Wz_Type.Feature;
                 case "item":
                     return Wz_Type.Item;
                 case "language":
@@ -83,7 +85,7 @@ namespace WzComparerR2.UnityLib.Classic
 
         /// <summary>
         /// <see cref="GetWzType(string)"/> と同じですが、従来の WZ に対応する型が無いディレクトリ
-        /// （例: <c>CashShopPreviewNew</c>、<c>Feature</c>、<c>GlobalMarketPreview</c>、<c>MapLogin</c>、
+        /// （例: <c>CashShopPreviewNew</c>、<c>GlobalMarketPreview</c>、<c>MapLogin</c>、
         /// <c>MonsterBook</c>、<c>StandardPDD</c>）を <see cref="Wz_Type.Base"/> として扱います。
         /// ルートディレクトリを型ごとにまとめる用途（比較ページの分類など）で使用します。
         /// </summary>

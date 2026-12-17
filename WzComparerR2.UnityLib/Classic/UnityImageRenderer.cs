@@ -199,7 +199,7 @@ namespace WzComparerR2.UnityLib.Classic
             {
                 return cached;
             }
-            byte[] image = this.GetImageUncached(path);
+            byte[] image = this.GetImageUncached(path, null);
             if (image != null)
             {
                 return this.CacheImage(path, image);
@@ -246,7 +246,7 @@ namespace WzComparerR2.UnityLib.Classic
             return null;
         }
 
-        private byte[] GetImageUncached(string path)
+        private byte[] GetImageUncached(string path, ImageProbe probe)
         {
             // spriteset 素材（TW/UI/...、Common/UI/...）：不在 catalog.Entries，
             // SetAssets のキーで「地域プレフィックス + 前方一致」を行います。ロケール優先、次に Common。
@@ -261,7 +261,7 @@ namespace WzComparerR2.UnityLib.Classic
                 UnitySetSpriteEntry spriteEntry = PickSetSprite(asset, lookup.Inner);
                 if (spriteEntry != null)
                 {
-                    return this.RenderSetSprite(spriteEntry);
+                    return this.RenderSetSprite(spriteEntry, probe);
                 }
             }
 
@@ -316,7 +316,7 @@ namespace WzComparerR2.UnityLib.Classic
                     fallback = common;
                 }
                 bool perImage = string.Equals(candidate, imageKey, StringComparison.Ordinal);
-                byte[] sheetImage = this.RenderSheet(entry, fallback, candidate, imageKey, inner, perImage);
+                byte[] sheetImage = this.RenderSheet(entry, fallback, candidate, imageKey, inner, perImage, probe);
                 if (sheetImage != null)
                 {
                     return sheetImage;
@@ -330,20 +330,20 @@ namespace WzComparerR2.UnityLib.Classic
                 UnitySetSpriteEntry spriteEntry = PickSetSprite(setAsset, inner);
                 if (spriteEntry != null)
                 {
-                    return this.RenderSetSprite(spriteEntry);
+                    return this.RenderSetSprite(spriteEntry, probe);
                 }
             }
 
             // Classic World のクライアントは img の一部の sprite を別 img の atlas にしか持たないことがあります
             // （例: Character/PetEquip/01802000.img/5000036/angry/0 は 01802006 のシートにのみ存在）。
             // 自 img のシートで見つからない場合は、同じ親ディレクトリの兄弟シートから解決します。
-            return this.TryRenderFromSiblingSheet(imageKey, inner);
+            return this.TryRenderFromSiblingSheet(imageKey, inner, probe);
         }
 
         /// <summary>
         /// 兄弟 img の spritesheet から sprite を解決します（見つからない場合は null）。
         /// </summary>
-        private byte[] TryRenderFromSiblingSheet(string imageKey, string inner)
+        private byte[] TryRenderFromSiblingSheet(string imageKey, string inner, ImageProbe probe)
         {
             if (string.IsNullOrEmpty(imageKey) || string.IsNullOrEmpty(inner))
             {
@@ -372,7 +372,7 @@ namespace WzComparerR2.UnityLib.Classic
             }
             try
             {
-                return this.RenderSheetEntry(entry, sheetKey, imageKey, inner, perImage: true);
+                return this.RenderSheetEntry(entry, sheetKey, imageKey, inner, true, probe);
             }
             catch (Exception ex) when (ex is UnityException || ex is ClassicAssetException)
             {
@@ -526,13 +526,13 @@ namespace WzComparerR2.UnityLib.Classic
         /// <summary>spritesheet → PNG（frame 切圖；映射未知時只有 img 根可輸出整頁）。</summary>
         private byte[] RenderSheet(
             UnitySheetEntry entry, UnitySheetEntry fallback, string sheetKey,
-            string imageKey, string inner, bool perImage)
+            string imageKey, string inner, bool perImage, ImageProbe probe)
         {
-            byte[] image = this.RenderSheetEntry(entry, sheetKey, imageKey, inner, perImage);
+            byte[] image = this.RenderSheetEntry(entry, sheetKey, imageKey, inner, perImage, probe);
             if (image == null && fallback != null && inner.Length > 0)
             {
                 // 地域バリエーションにはその地域で変更された sprite のみが含まれるため、不足するノードは COMMON バリエーションから画像を取得します。
-                image = this.RenderSheetEntry(fallback, sheetKey, imageKey, inner, perImage);
+                image = this.RenderSheetEntry(fallback, sheetKey, imageKey, inner, perImage, probe);
             }
             // アトラスにこのノードの sprite がない場合は null を返します（データセット側に画像がないだけで、エラーではありません）。
             return image;
@@ -603,7 +603,7 @@ namespace WzComparerR2.UnityLib.Classic
 
         /// <summary>単一のアトラスバリエーションで PNG を出力します。対応する frame がない場合は null。</summary>
         private byte[] RenderSheetEntry(
-            UnitySheetEntry entry, string sheetKey, string imageKey, string inner, bool perImage)
+            UnitySheetEntry entry, string sheetKey, string imageKey, string inner, bool perImage, ImageProbe probe)
         {
             if (entry.IndexLocation == null)
             {
@@ -683,6 +683,11 @@ namespace WzComparerR2.UnityLib.Classic
                 sprite = hasFrame && wzss.TryGetSprite(frame, out wzssSprite) ? wzssSprite : (WzssSprite?)null;
             }
 
+            if (probe != null)
+            {
+                return ProbeSheetEntry(entry, sprite, inner, probe);
+            }
+
             // 只解碼目標 sprite 所在的 atlas 頁。
             int? wantedPage = sprite.HasValue ? sprite.Value.Page : (int?)null;
             List<AtlasPage> pages = new List<AtlasPage>();
@@ -721,6 +726,99 @@ namespace WzComparerR2.UnityLib.Classic
             return null;
         }
 
+        /// <summary>
+        /// 取得圖片資訊（尺寸與簽章）的探測狀態。非 null 時，解析流程與 <see cref="GetImage"/> 完全相同，
+        /// 但在解碼 atlas 貼圖之前就回傳 <see cref="ProbeResolved"/>，並把結果寫入 <see cref="Info"/>。
+        /// </summary>
+        private sealed class ImageProbe
+        {
+            public UnityImageInfo Info;
+        }
+
+        /// <summary>探測模式下代表「已解析到圖片」的非 null 標記。</summary>
+        private static readonly byte[] ProbeResolved = new byte[0];
+
+        /// <summary>
+        /// 不解碼 atlas、不編碼 PNG，直接取得 canvas 圖片的尺寸與簽章。解析順序與 <see cref="GetImage"/> 相同；
+        /// 查無圖時回 false（等同 <see cref="GetImage"/> 回 null）。
+        /// </summary>
+        public bool TryGetImageInfo(string path, out UnityImageInfo info)
+        {
+            ImageProbe probe = new ImageProbe();
+            if (this.GetImageUncached(path, probe) != null)
+            {
+                info = probe.Info;
+                return true;
+            }
+            info = default(UnityImageInfo);
+            return false;
+        }
+
+        /// <summary>
+        /// sheet sprite 的探測：與實際渲染相同地解碼目標 atlas 頁並裁切出 sprite，
+        /// 但以裁切後 RGBA 的雜湊作為簽章（略過 PNG deflate）。無 sprite 的 img 根則取第一頁整頁。
+        /// atlas 頁像素有快取，因此同一頁的多個 sprite 只解碼一次。
+        /// </summary>
+        private byte[] ProbeSheetEntry(UnitySheetEntry entry, WzssSprite? sprite, string inner, ImageProbe probe)
+        {
+            int? wantedPage = sprite.HasValue ? sprite.Value.Page : (int?)null;
+            List<AtlasPage> pages = new List<AtlasPage>();
+            foreach (KeyValuePair<int, UnityEntryLocation> page in entry.AtlasPages)
+            {
+                bool needed = wantedPage.HasValue
+                    ? page.Key == wantedPage.Value
+                    : inner.Length == 0 && pages.Count == 0;
+                if (!needed)
+                {
+                    continue;
+                }
+                byte[] data = this.ReadEntry(page.Value);
+                UnityTexture2DInfo texture = UnityObjectParsers.ParseTexture2D(data, true);
+                byte[] rgba = this.GetAtlasPixels(page.Value, texture, data);
+                pages.Add(new AtlasPage(page.Key, texture.Width, texture.Height, rgba));
+            }
+
+            if (sprite.HasValue)
+            {
+                UnityRgbaImage cut = WzssIndex.CutSprite(pages, sprite.Value);
+                probe.Info = new UnityImageInfo(cut.Width, cut.Height, HashRgba(cut.Width, cut.Height, cut.Rgba));
+                return ProbeResolved;
+            }
+            if (inner.Length == 0)
+            {
+                if (pages.Count == 0)
+                {
+                    throw new UnityException("spritesheet 無 atlas 頁");
+                }
+                AtlasPage first = pages[0];
+                byte[] pixels = (byte[])first.Rgba.Clone();
+                UnityTexture.FlipVertical(pixels, first.Width, first.Height);
+                probe.Info = new UnityImageInfo(first.Width, first.Height, HashRgba(first.Width, first.Height, pixels));
+                return ProbeResolved;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 裁切後 RGBA 像素的廉價雜湊（FNV-1a 64），外加寬高。像素相同即雜湊相同，
+        /// 與 bundle 封裝方式無關，因此可跨版本穩定比較；略過 PNG deflate 這個最貴的步驟。
+        /// </summary>
+        private static long HashRgba(int width, int height, byte[] rgba)
+        {
+            unchecked
+            {
+                ulong h = 14695981039346656037UL;
+                const ulong prime = 1099511628211UL;
+                h = (h ^ (uint)width) * prime;
+                h = (h ^ (uint)height) * prime;
+                for (int i = 0; i < rgba.Length; i++)
+                {
+                    h = (h ^ rgba[i]) * prime;
+                }
+                return (long)h;
+            }
+        }
+
         private byte[] RenderAtlasPage(UnityEntryLocation location)
         {
             byte[] data = this.ReadEntry(location);
@@ -731,7 +829,7 @@ namespace WzComparerR2.UnityLib.Classic
         }
 
         /// <summary>spriteset sprite → PNG（m_Rect、または atlas 詰めの切り出し矩形で切圖）。</summary>
-        private byte[] RenderSetSprite(UnitySetSpriteEntry entry)
+        private byte[] RenderSetSprite(UnitySetSpriteEntry entry, ImageProbe probe)
         {
             byte[] spriteData = this.ReadEntry(entry.SpriteLocation);
             UnitySpriteInfo sprite = UnityObjectParsers.ParseSprite(spriteData, true);
@@ -747,6 +845,13 @@ namespace WzComparerR2.UnityLib.Classic
             byte[] rgba = this.GetAtlasPixels(location, texture, data);
             byte[] cropped = UnityTexture.CropRgba(texture.Width, texture.Height, rgba, x, y, width, height);
             UnityTexture.FlipVertical(cropped, width, height);
+            if (probe != null)
+            {
+                // 簽章用裁切後的 RGBA 像素雜湊：跨版本只要像素相同即相同（與重新封裝無關），
+                // 且略過 PNG deflate 這個最貴的步驟。
+                probe.Info = new UnityImageInfo(width, height, HashRgba(width, height, cropped));
+                return ProbeResolved;
+            }
             return UnityTexture.ToPng(width, height, cropped);
         }
 
