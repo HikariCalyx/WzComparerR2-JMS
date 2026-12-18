@@ -2824,7 +2824,12 @@ namespace WzComparerR2.Comparer
                         case 0: // change
                             mapType = "変更";
 
+                            // Render() 内部の PluginManager.FindWz は現在の解決スロットを使うため、
+                            // 各サイドを描画する直前に対応するスロット（0=新 / 1=旧）へ切り替えます。
+                            // これを怠ると追加マップの描画が旧サイドを参照し、ノードが無く NRE になります。
+                            SetUnityResolveSlot(0);
                             Bitmap ImageNew = mapRenderNewOld[0].Render();
+                            SetUnityResolveSlot(1);
                             Bitmap ImageOld = mapRenderNewOld[1].Render();
                             if (GetBitmapHash(ImageNew) == GetBitmapHash(ImageOld)) continue;
                             if (ShowChangeType)
@@ -2845,6 +2850,7 @@ namespace WzComparerR2.Comparer
                         case 1: // delete
                             mapType = "削除";
                             if (isMapNull[1]) continue;
+                            SetUnityResolveSlot(1);
                             resultImage = mapRenderNewOld[1].Render();
                             if (resultImage == null) continue;
                             g = Graphics.FromImage(resultImage);
@@ -2853,6 +2859,7 @@ namespace WzComparerR2.Comparer
                         case 2: // add
                             mapType = "追加";
                             if (isMapNull[0]) continue;
+                            SetUnityResolveSlot(0);
                             resultImage = mapRenderNewOld[0].Render();
                             if (resultImage == null) continue;
                             g = Graphics.FromImage(resultImage);
@@ -2995,7 +3002,11 @@ namespace WzComparerR2.Comparer
                         case 0: // change
                             mobType = "変更";
 
+                            // Render() 内部の FindWz は現在の解決スロットを使うため、各サイドの描画直前に
+                            // 対応するスロット（0=新 / 1=旧）へ切り替えます（追加モンスターの NRE 回避）。
+                            SetUnityResolveSlot(0);
                             Bitmap ImageNew = mobRenderNewOld[0].Render();
+                            SetUnityResolveSlot(1);
                             Bitmap ImageOld = mobRenderNewOld[1].Render();
                             if (GetBitmapHash(ImageNew) == GetBitmapHash(ImageOld)) continue;
                             if (ShowChangeType)
@@ -3016,6 +3027,7 @@ namespace WzComparerR2.Comparer
                         case 1: // delete
                             mobType = "削除";
                             if (isMobNull[1]) continue;
+                            SetUnityResolveSlot(1);
                             resultImage = mobRenderNewOld[1].Render();
                             if (resultImage == null) continue;
                             g = Graphics.FromImage(resultImage);
@@ -3024,6 +3036,7 @@ namespace WzComparerR2.Comparer
                         case 2: // add
                             mobType = "追加";
                             if (isMobNull[0]) continue;
+                            SetUnityResolveSlot(0);
                             resultImage = mobRenderNewOld[0].Render();
                             if (resultImage == null) continue;
                             g = Graphics.FromImage(resultImage);
