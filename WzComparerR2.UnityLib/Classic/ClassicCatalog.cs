@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -929,7 +929,7 @@ namespace WzComparerR2.UnityLib.Classic
                     if (objectOffset < serializedFile.DataOffset || assetBundleObject.ByteSize > int.MaxValue)
                     {
                         throw new UnityException(string.Format(
-                            "AssetBundle 物件 offset 異常: bundle={0}, node={1}", bundleStem, nodeIndex));
+                            "AssetBundle オブジェクトの offset が不正です: bundle={0}, node={1}", bundleStem, nodeIndex));
                     }
 
                     UnityAssetBundleInfo assetBundle;
@@ -942,7 +942,7 @@ namespace WzComparerR2.UnityLib.Classic
                     catch (UnityException ex)
                     {
                         throw new UnityException(string.Format(
-                            "AssetBundle 物件解析失敗: bundle={0}, node={1}: {2}",
+                            "AssetBundle オブジェクトの解析に失敗しました: bundle={0}, node={1}: {2}",
                             bundleStem, nodeIndex, ex.Message), ex);
                     }
 

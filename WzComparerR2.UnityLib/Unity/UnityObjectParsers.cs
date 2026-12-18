@@ -45,7 +45,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (length < 0 || length > reader.Remaining)
             {
                 throw new UnityException(string.Format(
-                    "TextAsset {0} m_Script 長度異常: {1}", name, length));
+                    "TextAsset {0} の m_Script の長さが不正です: {1}", name, length));
             }
             return new UnityTextAsset(name, reader.Take(length));
         }
@@ -78,7 +78,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (channels <= 0 || channels > 8 || frequency <= 0)
             {
                 throw new UnityException(string.Format(
-                    "AudioClip {0} 參數異常: channels={1} frequency={2}", name, channels, frequency));
+                    "AudioClip {0} のパラメーターが不正です: channels={1} frequency={2}", name, channels, frequency));
             }
             string resourceNode = string.Empty;
             if (!string.IsNullOrEmpty(source))
@@ -88,7 +88,7 @@ namespace WzComparerR2.UnityLib.Unity
             }
             if (resourceNode.Length == 0)
             {
-                throw new UnityException("AudioClip " + name + " m_Source 為空");
+                throw new UnityException("AudioClip " + name + " m_Source が空です");
             }
             return new UnityAudioClipInfo(
                 name, channels, frequency, length, resourceNode, resourceOffset, resourceSize);
@@ -119,7 +119,7 @@ namespace WzComparerR2.UnityLib.Unity
             int preloadCount = reader.I32();
             if (preloadCount < 0 || preloadCount > 1000000 || preloadCount > reader.Remaining / 12)
             {
-                throw new UnityException("m_PreloadTable 數量異常: " + preloadCount);
+                throw new UnityException("m_PreloadTable の数が不正です: " + preloadCount);
             }
             for (int i = 0; i < preloadCount; i++)
             {
@@ -129,7 +129,7 @@ namespace WzComparerR2.UnityLib.Unity
             int containerCount = reader.I32();
             if (containerCount < 0 || containerCount > 1000000 || containerCount > reader.Remaining / 24)
             {
-                throw new UnityException("m_Container 數量異常: " + containerCount);
+                throw new UnityException("m_Container の数が不正です: " + containerCount);
             }
             List<UnityContainerEntry> container = new List<UnityContainerEntry>(containerCount);
             for (int i = 0; i < containerCount; i++)
@@ -156,7 +156,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (width <= 0 || height <= 0 || width > 32768 || height > 32768)
             {
                 throw new UnityException(string.Format(
-                    "Texture2D {0} 尺寸異常: {1}x{2}", name, width, height));
+                    "Texture2D {0} のサイズが不正です: {1}x{2}", name, width, height));
             }
             uint completeImageSize = reader.U32();
             int mipsStripped = reader.I32();
@@ -190,7 +190,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (imageDataSize > reader.Remaining)
             {
                 throw new UnityException(string.Format(
-                    "Texture2D {0} image data 長度異常: {1}（剩餘 {2}）",
+                    "Texture2D {0} の image data の長さが不正です: {1}（残り {2}）",
                     name, imageDataSize, reader.Remaining));
             }
             reader.Skip((int)imageDataSize);
@@ -230,7 +230,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (tagCount < 0 || tagCount > 4096)
             {
                 throw new UnityException(string.Format(
-                    "Sprite {0} m_AtlasTags 數量異常: {1}", name, tagCount));
+                    "Sprite {0} の m_AtlasTags の数が不正です: {1}", name, tagCount));
             }
             for (int i = 0; i < tagCount; i++)
             {

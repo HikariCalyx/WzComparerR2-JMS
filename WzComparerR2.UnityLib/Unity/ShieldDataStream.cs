@@ -115,14 +115,14 @@ namespace WzComparerR2.UnityLib.Unity
 
             if (a < 0 || a > MaxPlainHeadSize)
             {
-                throw new UnityException("Shield: 明文頭長度不正確: " + a);
+                throw new UnityException("Shield: 平文ヘッダーの長さが正しくありません: " + a);
             }
             // b 必須是 a 向上對齊到 16 的倍數（PKCS7 一定會補一塊）。
             long expectedB = a + (16 - (a % 16));
             if (b != expectedB)
             {
                 throw new UnityException(string.Format(
-                    "Shield: 密文長度與明文長度矛盾: a={0}, b={1}", a, b));
+                    "Shield: 暗号文の長さと平文の長さが矛盾しています: a={0}, b={1}", a, b));
             }
 
             long cipherStart = 12;
@@ -132,7 +132,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (tailStart > fileLength)
             {
                 throw new UnityException(string.Format(
-                    "Shield: header 超過檔案長度: tailStart={0}, length={1}", tailStart, fileLength));
+                    "Shield: header がファイル長を超えています: tailStart={0}, length={1}", tailStart, fileLength));
             }
 
             byte[] cipher = new byte[b];
@@ -165,7 +165,7 @@ namespace WzComparerR2.UnityLib.Unity
                     if (plain.Length != plainLength)
                     {
                         throw new UnityException(string.Format(
-                            "Shield: 解密後長度不一致: {0} != {1}", plain.Length, plainLength));
+                            "Shield: 復号後の長さが一致しません: {0} != {1}", plain.Length, plainLength));
                     }
                     return plain;
                 }
@@ -190,11 +190,11 @@ namespace WzComparerR2.UnityLib.Unity
             if (offset < 0 || count < 0 || offset > this.length - count)
             {
                 throw new UnityException(string.Format(
-                    "Shield 讀取越界: offset={0}, count={1}, length={2}", offset, count, this.length));
+                    "Shield 読み取りが範囲外です: offset={0}, count={1}, length={2}", offset, count, this.length));
             }
             if (count > MaxPassthroughRead)
             {
-                throw new UnityException("Shield: 單次讀取超過上限: " + count);
+                throw new UnityException("Shield: 1回の読み取りが上限を超えています: " + count);
             }
 
             int headLength = this.plainHead.Length;

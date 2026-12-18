@@ -126,7 +126,7 @@ namespace WzComparerR2.UnityLib.Unity
             BundleNode node = this.GetNode(nodeIndex);
             if (node.Size > int.MaxValue)
             {
-                throw new UnityException(string.Format("node {0} 太大，無法讀入記憶體", node.Name));
+                throw new UnityException(string.Format("node {0} が大きすぎるため、メモリに読み込めません", node.Name));
             }
             return this.ReadNodeRange(nodeIndex, 0, (int)node.Size);
         }
@@ -137,12 +137,12 @@ namespace WzComparerR2.UnityLib.Unity
             BundleNode node = this.GetNode(nodeIndex);
             if (length < 0 || length > MaxReadSize)
             {
-                throw new UnityException("單次讀取超過上限：" + length);
+                throw new UnityException("1回の読み取りが上限を超えています：" + length);
             }
             if (offset < 0 || offset > node.Size - length)
             {
                 throw new UnityException(string.Format(
-                    "node {0} 讀取越界: offset={1} len={2} size={3}", node.Name, offset, length, node.Size));
+                    "node {0} の読み取りが範囲外です: offset={1} len={2} size={3}", node.Name, offset, length, node.Size));
             }
             return this.ReadDataRange(node.Offset + offset, length);
         }
@@ -156,14 +156,14 @@ namespace WzComparerR2.UnityLib.Unity
             }
             if (length < 0 || length > MaxReadSize)
             {
-                throw new UnityException("單次讀取超過上限：" + length);
+                throw new UnityException("1回の読み取りが上限を超えています：" + length);
             }
             int first;
             int last;
             if (!TryGetBlocksForRange(this.blockDataPrefix, offset, length, out first, out last))
             {
                 throw new UnityException(string.Format(
-                    "資料範圍越界: offset={0} len={1}", offset, length));
+                    "データ範囲が範囲外です: offset={0} len={1}", offset, length));
             }
 
             byte[] output = new byte[length];
@@ -177,7 +177,7 @@ namespace WzComparerR2.UnityLib.Unity
                 int available = block.Length - inner;
                 if (available < 0)
                 {
-                    throw new UnityException("block 內 offset 越界");
+                    throw new UnityException("block 内の offset が範囲外です");
                 }
                 int take = (int)Math.Min(remaining, available);
                 Buffer.BlockCopy(block, inner, output, written, take);
@@ -247,7 +247,7 @@ namespace WzComparerR2.UnityLib.Unity
         {
             if (index < 0 || index >= this.nodes.Count)
             {
-                throw new UnityException("node index 越界：" + index);
+                throw new UnityException("node index が範囲外です：" + index);
             }
             return this.nodes[index];
         }
@@ -263,20 +263,20 @@ namespace WzComparerR2.UnityLib.Unity
             byte[] signature = reader.Take(8);
             if (!BytesEqual(signature, new byte[] { 0x55, 0x6E, 0x69, 0x74, 0x79, 0x46, 0x53, 0x00 }))
             {
-                throw new UnityException("不是 UnityFS 檔案（signature = " + ToPrintable(signature) + "）");
+                throw new UnityException("UnityFS ファイルではありません（signature = " + ToPrintable(signature) + "）");
             }
 
             uint fileVersion = reader.U32();
             if (fileVersion != SupportedFileVersion)
             {
-                throw new UnityException("不支援的 UnityFS 版本: " + fileVersion);
+                throw new UnityException("サポートされていない UnityFS バージョンです: " + fileVersion);
             }
             this.UnityVersion = reader.CString();
             this.UnityRevision = reader.CString();            long bundleSize = reader.I64();
             if (bundleSize < 0 || bundleSize > fileLength)
             {
                 throw new UnityException(string.Format(
-                    "bundle size 異常: {0}（檔案 {1} bytes）", bundleSize, fileLength));
+                    "bundle size が不正です: {0}（ファイル {1} bytes）", bundleSize, fileLength));
             }
 
             long compressedInfoSize = reader.U32();
@@ -285,7 +285,7 @@ namespace WzComparerR2.UnityLib.Unity
                 || uncompressedInfoSize == 0 || uncompressedInfoSize > MaxBlocksInfoSize)
             {
                 throw new UnityException(string.Format(
-                    "blocksInfo 大小異常: compressed={0}, uncompressed={1}",
+                    "blocksInfo のサイズが不正です: compressed={0}, uncompressed={1}",
                     compressedInfoSize, uncompressedInfoSize));
             }
 
@@ -293,7 +293,7 @@ namespace WzComparerR2.UnityLib.Unity
             long headerEnd = AlignUp(reader.Position, 16);
             if (headerEnd > bundleSize)
             {
-                throw new UnityException("bundle header 超過 bundle size");
+                throw new UnityException("bundle header が bundle size を超えています");
             }
 
             long blocksInfoPosition = (flags & FlagBlocksInfoAtEnd) != 0
@@ -303,7 +303,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (blocksInfoPosition < headerEnd || blocksInfoEnd > bundleSize)
             {
                 throw new UnityException(string.Format(
-                    "blocksInfo range 越界: {0}..{1}, bundle={2}", blocksInfoPosition, blocksInfoEnd, bundleSize));
+                    "blocksInfo range が範囲外です: {0}..{1}, bundle={2}", blocksInfoPosition, blocksInfoEnd, bundleSize));
             }
 
             byte[] compressedInfo = new byte[compressedInfoSize];
@@ -315,7 +315,7 @@ namespace WzComparerR2.UnityLib.Unity
                     if (compressedInfo.Length != uncompressedInfoSize)
                     {
                         throw new UnityException(string.Format(
-                            "raw blocksInfo 大小不一致: {0} != {1}", compressedInfo.Length, uncompressedInfoSize));
+                            "raw blocksInfo のサイズが一致しません: {0} != {1}", compressedInfo.Length, uncompressedInfoSize));
                     }
                     info = compressedInfo;
                     break;
@@ -325,12 +325,12 @@ namespace WzComparerR2.UnityLib.Unity
                     info = new byte[uncompressedInfoSize];
                     if (LZ4Codec.Decode(compressedInfo, 0, compressedInfo.Length, info, 0, info.Length) < 0)
                     {
-                        throw new UnityException("LZ4 解壓失敗: blocksInfo");
+                        throw new UnityException("LZ4 の展開に失敗しました: blocksInfo");
                     }
                     break;
 
                 default:
-                    throw new UnityException("不支援的 blocksInfo 壓縮方式: " + (flags & 0x3F));
+                    throw new UnityException("サポートされていない blocksInfo 圧縮方式です: " + (flags & 0x3F));
             }
 
             this.ParseBlocksInfo(info, out long decompressedDataSize);
@@ -359,11 +359,11 @@ namespace WzComparerR2.UnityLib.Unity
             if (dataStart > dataLimit || filePosition > dataLimit)
             {
                 throw new UnityException(string.Format(
-                    "block 資料區越界: {0}..{1}, limit={2}", dataStart, filePosition, dataLimit));
+                    "block データ領域が範囲外です: {0}..{1}, limit={2}", dataStart, filePosition, dataLimit));
             }
             if (decompressedPosition != decompressedDataSize)
             {
-                throw new UnityException("block 解壓後大小不一致");
+                throw new UnityException("block の展開後のサイズが一致しません");
             }
 
             foreach (BundleNode node in this.nodes)
@@ -371,7 +371,7 @@ namespace WzComparerR2.UnityLib.Unity
                 if (node.Offset > decompressedPosition - node.Size)
                 {
                     throw new UnityException(string.Format(
-                        "node {0} range {1}..{2} 超過解壓資料大小 {3}",
+                        "node {0} の range {1}..{2} が展開後のデータサイズ {3} を超えています",
                         node.Name, node.Offset, node.Offset + node.Size, decompressedPosition));
                 }
             }
@@ -386,7 +386,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (blockCountRaw == 0 || blockCountRaw > MaxBlockCount
                 || blockCountRaw > (uint)(reader.Remaining / 10))
             {
-                throw new UnityException("block count 異常：" + blockCountRaw);
+                throw new UnityException("block count が不正です：" + blockCountRaw);
             }
             int blockCount = (int)blockCountRaw;
 
@@ -399,7 +399,7 @@ namespace WzComparerR2.UnityLib.Unity
                     || uncompressedSize > MaxBlockSize || compressedSize > MaxBlockSize)
                 {
                     throw new UnityException(string.Format(
-                        "block 大小異常: compressed={0}, uncompressed={1}", compressedSize, uncompressedSize));
+                        "block のサイズが不正です: compressed={0}, uncompressed={1}", compressedSize, uncompressedSize));
                 }
                 switch (blockFlags & 0x3F)
                 {
@@ -407,7 +407,7 @@ namespace WzComparerR2.UnityLib.Unity
                         if (compressedSize != uncompressedSize)
                         {
                             throw new UnityException(string.Format(
-                                "raw block 大小不一致: {0} != {1}", compressedSize, uncompressedSize));
+                                "raw block のサイズが一致しません: {0} != {1}", compressedSize, uncompressedSize));
                         }
                         break;
                     case 2:
@@ -415,7 +415,7 @@ namespace WzComparerR2.UnityLib.Unity
                         break;
                     default:
                         throw new UnityException(string.Format(
-                            "不支援的 block 壓縮方式: {0}（僅支援 raw / LZ4 / LZ4HC）", blockFlags & 0x3F));
+                            "サポートされていない block 圧縮方式です: {0}（raw / LZ4 / LZ4HC のみ対応）", blockFlags & 0x3F));
                 }
                 this.blocks.Add(new BundleBlock(uncompressedSize, compressedSize, blockFlags));
             }
@@ -423,7 +423,7 @@ namespace WzComparerR2.UnityLib.Unity
             uint nodeCountRaw = reader.U32();
             if (nodeCountRaw > MaxNodeCount || nodeCountRaw > (uint)(reader.Remaining / 21))
             {
-                throw new UnityException("node count 異常：" + nodeCountRaw);
+                throw new UnityException("node count が不正です：" + nodeCountRaw);
             }
             int nodeCount = (int)nodeCountRaw;
             for (int i = 0; i < nodeCount; i++)
@@ -433,7 +433,7 @@ namespace WzComparerR2.UnityLib.Unity
                 if (offset < 0 || size < 0)
                 {
                     throw new UnityException(string.Format(
-                        "node offset/size 為負: offset={0}, size={1}", offset, size));
+                        "node の offset/size が負です: offset={0}, size={1}", offset, size));
                 }
                 uint nodeFlags = reader.U32();
                 string name = reader.CString();
@@ -462,7 +462,7 @@ namespace WzComparerR2.UnityLib.Unity
 
             if (index < 0 || index >= this.blocks.Count)
             {
-                throw new UnityException("block index 越界：" + index);
+                throw new UnityException("block index が範囲外です：" + index);
             }
             BundleBlock block = this.blocks[index];
             byte[] raw = new byte[block.CompressedSize];
@@ -480,12 +480,12 @@ namespace WzComparerR2.UnityLib.Unity
                     data = new byte[block.UncompressedSize];
                     if (LZ4Codec.Decode(raw, 0, raw.Length, data, 0, data.Length) < 0)
                     {
-                        throw new UnityException("LZ4 解壓失敗: block " + index);
+                        throw new UnityException("LZ4 の展開に失敗しました: block " + index);
                     }
                     break;
 
                 default:
-                    throw new UnityException("不支援的 block 壓縮方式: " + (block.Flags & 0x3F));
+                    throw new UnityException("サポートされていない block 圧縮方式です: " + (block.Flags & 0x3F));
             }
 
             lock (this.cacheLock)

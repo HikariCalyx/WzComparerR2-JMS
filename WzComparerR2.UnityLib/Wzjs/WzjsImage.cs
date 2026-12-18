@@ -69,19 +69,19 @@ namespace WzComparerR2.UnityLib.Wzjs
             }
             if (data.Length < 152)
             {
-                throw new WzjsException("資料太短：" + data.Length + " bytes（至少需要 152）");
+                throw new WzjsException("データが短すぎます：" + data.Length + " bytes（最低 152 必要）");
             }
             if (!BytesEqual(data, MagicOffset, "WZJS"))
             {
                 throw new WzjsException(string.Format(
-                    "magic 不符：offset 144 處為 {0}（預期 WZJS）",
+                    "magic が一致しません：offset 144 は {0} です（WZJS が必要）",
                     Encoding.ASCII.GetString(data, MagicOffset, 4)));
             }
             uint version = U32At(data, 148);
             // v4（Classic beta）、v5、v6（v3.0.1 起）皆共用同一套佈局，只有版本號不同。
             if (version < 4 || version > 6)
             {
-                throw new WzjsException("不支援的 version: " + version);
+                throw new WzjsException("サポートされていない version です: " + version);
             }
 
             uint[] header = new uint[HeaderU32Count];
@@ -92,18 +92,18 @@ namespace WzComparerR2.UnityLib.Wzjs
             if (header[1] != 8)
             {
                 throw new WzjsException(string.Format(
-                    "header idx1 常數異常: {0}（預期 8）", header[1]));
+                    "header idx1 の定数が不正です: {0}（8 が必要）", header[1]));
             }
             long nodeCountLong = header[0];
             if (nodeCountLong == 0)
             {
-                throw new WzjsException("nodeCount 不得為 0");
+                throw new WzjsException("nodeCount を 0 にすることはできません");
             }
             long recordBytes = nodeCountLong * RecordSize;
             if (recordBytes > data.Length - 152)
             {
                 throw new WzjsException(string.Format(
-                    "資料截斷：需要 {0} bytes @ 152，檔案只有 {1} bytes", recordBytes, data.Length));
+                    "データが途中で切れています：{0} bytes @ 152 が必要ですが、ファイルは {1} bytes しかありません", recordBytes, data.Length));
             }
             int nodeCount = (int)nodeCountLong;
 
@@ -116,7 +116,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                 if (count > data.Length)
                 {
                     throw new WzjsException(string.Format(
-                        "slot{0} count 異常: {1}（payload {2} bytes）", slot, count, data.Length));
+                        "slot{0} の count が不正です: {1}（payload {2} bytes）", slot, count, data.Length));
                 }
                 sectionCounts[slot] = (int)count;
                 sectionOffsets[slot] = MagicOffset + (long)header[3 + slot * 2];
@@ -126,13 +126,13 @@ namespace WzComparerR2.UnityLib.Wzjs
                 if (sectionCounts[slot] != 0)
                 {
                     throw new WzjsException(string.Format(
-                        "slot{0} 應為空但 count = {1}", slot, sectionCounts[slot]));
+                        "slot{0} は空であるべきですが count = {1} です", slot, sectionCounts[slot]));
                 }
             }
             if ((long)header[35] + MagicOffset != data.Length)
             {
                 throw new WzjsException(string.Format(
-                    "payload 長度不符：idx35={0} + 144 != {1}", header[35], data.Length));
+                    "payload の長さが一致しません：idx35={0} + 144 != {1}", header[35], data.Length));
             }
 
             int[] sectionEntrySizes = new int[12];
@@ -148,14 +148,14 @@ namespace WzComparerR2.UnityLib.Wzjs
             {
                 if (sectionEntrySizes[slot] == 0 && sectionCounts[slot] != 0)
                 {
-                    throw new WzjsException(string.Format("slot{0} 不應有資料", slot));
+                    throw new WzjsException(string.Format("slot{0} にデータがあってはいけません", slot));
                 }
                 long bytes = (long)sectionCounts[slot] * sectionEntrySizes[slot];
                 long end = sectionOffsets[slot] + bytes;
                 if (end > data.Length)
                 {
                     throw new WzjsException(string.Format(
-                        "資料截斷：slot{0} 需要 {1} bytes @ {2}，檔案只有 {3} bytes",
+                        "データが途中で切れています：slot{0} は {1} bytes @ {2} が必要ですが、ファイルは {3} bytes しかありません",
                         slot, bytes, sectionOffsets[slot], data.Length));
                 }
             }
@@ -183,7 +183,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                 int childCount = record(i, 4);
                 if (childCount < 0)
                 {
-                    throw new WzjsException(string.Format("node {0} childCount 為負: {1}", i, childCount));
+                    throw new WzjsException(string.Format("node {0} の childCount が負です: {1}", i, childCount));
                 }
                 if (childCount == 0)
                 {
@@ -193,7 +193,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                 if (tableStart < 0 || tableStart > childTable.Length - childCount)
                 {
                     throw new WzjsException(string.Format(
-                        "node {0} child table [{1}..+{2}) 越界（表長 {3}）",
+                        "node {0} の child table [{1}..+{2}) が範囲外です（テーブル長 {3}）",
                         i, tableStart, childCount, childTable.Length));
                 }
                 for (int k = 0; k < childCount; k++)
@@ -202,17 +202,17 @@ namespace WzComparerR2.UnityLib.Wzjs
                     if (child < 0 || child >= nodeCount)
                     {
                         throw new WzjsException(string.Format(
-                            "node {0} 的子節點 index {1} 越界（共 {2}）", i, child, nodeCount));
+                            "node {0} の子ノード index {1} が範囲外です（全 {2} 件）", i, child, nodeCount));
                     }
                     if (child <= i)
                     {
                         throw new WzjsException(string.Format(
-                            "node {0} 的子節點 index {1} 不大於父節點", i, child));
+                            "node {0} の子ノード index {1} が親ノード以下です", i, child));
                     }
                     if (record(child, 5) != i)
                     {
                         throw new WzjsException(string.Format(
-                            "node {0} 宣告子節點 {1}，但其 parent={2}", i, child, record(child, 5)));
+                            "node {0} は子ノード {1} を宣言していますが、その parent={2} です", i, child, record(child, 5)));
                     }
                 }
             }
@@ -231,7 +231,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                 if (nameIndex < 0 || nameIndex >= poolA.Length)
                 {
                     throw new WzjsException(string.Format(
-                        "node {0} 名稱 index {1} 越界（pool A {2} 筆）", i, nameIndex, poolA.Length));
+                        "node {0} の名前 index {1} が範囲外です（pool A は {2} 件）", i, nameIndex, poolA.Length));
                 }
                 string name = poolA[nameIndex];
 
@@ -241,7 +241,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                     if (pathIndex >= poolB.Length)
                     {
                         throw new WzjsException(string.Format(
-                            "node {0} 路徑 index {1} 越界（pool B {2} 筆）", i, pathIndex, poolB.Length));
+                            "node {0} のパス index {1} が範囲外です（pool B は {2} 件）", i, pathIndex, poolB.Length));
                     }
                     path = poolB[pathIndex];
                 }
@@ -256,7 +256,7 @@ namespace WzComparerR2.UnityLib.Wzjs
                     WzjsNode childNode = built[child];
                     if (childNode == null)
                     {
-                        throw new WzjsException("node " + child + " 被重複引用");
+                        throw new WzjsException("node " + child + " が重複して参照されています");
                     }
                     built[child] = null;
                     children[k] = childNode;
@@ -267,18 +267,18 @@ namespace WzComparerR2.UnityLib.Wzjs
 
             if (record(0, 5) != -1)
             {
-                throw new WzjsException("node 0 不是根節點（parent != -1）");
+                throw new WzjsException("node 0 はルートノードではありません（parent != -1）");
             }
             for (int i = 1; i < nodeCount; i++)
             {
                 if (built[i] != null)
                 {
-                    throw new WzjsException("存在未連到 node 0 的節點");
+                    throw new WzjsException("node 0 に接続されていないノードが存在します");
                 }
             }
             if (built[0] == null)
             {
-                throw new WzjsException("根節點缺失");
+                throw new WzjsException("ルートノードがありません");
             }
             return built[0];
         }
@@ -356,7 +356,7 @@ namespace WzComparerR2.UnityLib.Wzjs
 
                 default:
                     throw new WzjsException(string.Format(
-                        "未知的 type tag: {0}（node {1}）", typeTag, nodeIndex));
+                        "未知の type tag: {0}（node {1}）", typeTag, nodeIndex));
             }
         }
 
@@ -370,7 +370,7 @@ namespace WzComparerR2.UnityLib.Wzjs
             if (index < 0 || index >= pool.Length)
             {
                 throw new WzjsException(string.Format(
-                    "node {0} pool C index {1} 越界（pool C {2} 筆）", nodeIndex, index, pool.Length));
+                    "node {0} の pool C index {1} が範囲外です（pool C は {2} 件）", nodeIndex, index, pool.Length));
             }
             return pool[index];
         }
@@ -379,12 +379,12 @@ namespace WzComparerR2.UnityLib.Wzjs
         {
             if (index < 0 || index >= count)
             {
-                throw new WzjsException(string.Format("slot1 index {0} 越界（count {1}）", index, count));
+                throw new WzjsException(string.Format("slot1 index {0} が範囲外です（count {1}）", index, count));
             }
             int position = checked((int)(offset + index));
             if (position >= data.Length)
             {
-                throw new WzjsException("資料截斷：slot1");
+                throw new WzjsException("データが途中で切れています：slot1");
             }
             return data[position];
         }
@@ -393,12 +393,12 @@ namespace WzComparerR2.UnityLib.Wzjs
         {
             if (index < 0 || index >= count)
             {
-                throw new WzjsException(string.Format("slot3 index {0} 越界（count {1}）", index, count));
+                throw new WzjsException(string.Format("slot3 index {0} が範囲外です（count {1}）", index, count));
             }
             int position = checked((int)(offset + (long)index * 2));
             if (position < 0 || position > data.Length - 2)
             {
-                throw new WzjsException("資料截斷：slot3");
+                throw new WzjsException("データが途中で切れています：slot3");
             }
             return (ushort)(data[position] | (data[position + 1] << 8));
         }
@@ -407,12 +407,12 @@ namespace WzComparerR2.UnityLib.Wzjs
         {
             if (index < 0 || index >= count)
             {
-                throw new WzjsException(string.Format("section index {0} 越界（count {1}）", index, count));
+                throw new WzjsException(string.Format("section index {0} が範囲外です（count {1}）", index, count));
             }
             int position = checked((int)(offset + (long)index * 4));
             if (position < 0 || position > data.Length - 4)
             {
-                throw new WzjsException("資料截斷：section");
+                throw new WzjsException("データが途中で切れています：section");
             }
             return U32At(data, position);
         }
@@ -422,12 +422,12 @@ namespace WzComparerR2.UnityLib.Wzjs
         {
             if (index < 0 || index >= count)
             {
-                throw new WzjsException(string.Format("section pair index {0} 越界（count {1}）", index, count));
+                throw new WzjsException(string.Format("section pair index {0} が範囲外です（count {1}）", index, count));
             }
             int position = checked((int)(offset + (long)index * 8));
             if (position < 0 || position > data.Length - 8)
             {
-                throw new WzjsException("資料截斷：section pair");
+                throw new WzjsException("データが途中で切れています：section pair");
             }
             first = U32At(data, position);
             second = U32At(data, position + 4);
@@ -439,7 +439,7 @@ namespace WzComparerR2.UnityLib.Wzjs
             if (count > MaxPoolStringCount)
             {
                 throw new WzjsException(string.Format(
-                    "字串池 count 過大: {0}（payload {1} bytes）", count, data.Length));
+                    "文字列プールの count が大きすぎます: {0}（payload {1} bytes）", count, data.Length));
             }
             long offsetsCount = (long)count + 1;
             long tableBytes = offsetsCount * 4;
@@ -448,7 +448,7 @@ namespace WzComparerR2.UnityLib.Wzjs
             long tableEnd = tablePosition + tableBytes;
             if (blobPosition > data.Length || tableEnd > data.Length)
             {
-                throw new WzjsException("字串池越界");
+                throw new WzjsException("文字列プールが範囲外です");
             }
 
             long[] offsets = new long[offsetsCount];
@@ -464,13 +464,13 @@ namespace WzComparerR2.UnityLib.Wzjs
                 long end = offsets[i + 1];
                 if (start > end)
                 {
-                    throw new WzjsException(string.Format("字串池 offset 倒序: {0} > {1}", start, end));
+                    throw new WzjsException(string.Format("文字列プールの offset が逆順です: {0} > {1}", start, end));
                 }
                 long absoluteStart = blobPosition + start;
                 long absoluteEnd = blobPosition + end;
                 if (absoluteEnd > data.Length)
                 {
-                    throw new WzjsException("字串池 blob 越界");
+                    throw new WzjsException("文字列プール blob が範囲外です");
                 }
                 output[i] = Encoding.UTF8.GetString(
                     data, checked((int)absoluteStart), checked((int)(absoluteEnd - absoluteStart)));
@@ -482,7 +482,7 @@ namespace WzComparerR2.UnityLib.Wzjs
         {
             if (position < 0 || position > data.Length - 4)
             {
-                throw new WzjsException("資料截斷：u32 @ " + position);
+                throw new WzjsException("データが途中で切れています：u32 @ " + position);
             }
             return (uint)(data[position]
                 | (data[position + 1] << 8)

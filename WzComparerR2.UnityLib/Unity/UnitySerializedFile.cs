@@ -81,21 +81,21 @@ namespace WzComparerR2.UnityLib.Unity
             if (head.Length < HeaderSize)
             {
                 throw new UnityException(string.Format(
-                    "SerializedFile header 太短: {0} bytes（需要 48）", head.Length));
+                    "SerializedFile header が短すぎます: {0} bytes（48 必要）", head.Length));
             }
             UnityByteReader reader = new UnityByteReader(head, false);
             reader.Skip(8);
             uint version = reader.U32();
             if (version != SupportedVersion)
             {
-                throw new UnityException("不是 SerializedFile（version = " + version + "）");
+                throw new UnityException("SerializedFile ではありません（version = " + version + "）");
             }
             reader.Skip(8); // legacy dataOffset + endianness + reserved
             uint metadataSize = reader.U32();
             if (metadataSize > MaxMetadataSize)
             {
                 throw new UnityException(string.Format(
-                    "metadataSize 超過上限: {0} > {1}", metadataSize, MaxMetadataSize));
+                    "metadataSize が上限を超えています: {0} > {1}", metadataSize, MaxMetadataSize));
             }
             return checked(HeaderSize + (int)metadataSize);
         }
@@ -113,7 +113,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (head.Length < HeaderSize)
             {
                 throw new UnityException(string.Format(
-                    "SerializedFile header 太短: {0} bytes（需要 48）", head.Length));
+                    "SerializedFile header が短すぎます: {0} bytes（48 必要）", head.Length));
             }
 
             UnityByteReader headerReader = new UnityByteReader(head, 0, HeaderSize, false);
@@ -122,35 +122,35 @@ namespace WzComparerR2.UnityLib.Unity
             uint version = headerReader.U32();
             if (version != SupportedVersion)
             {
-                throw new UnityException("不是 SerializedFile（version = " + version + "）");
+                throw new UnityException("SerializedFile ではありません（version = " + version + "）");
             }
             headerReader.U32(); // legacy dataOffset
             byte endianness = headerReader.U8();
             if (endianness > 1)
             {
-                throw new UnityException("endianness 值異常：" + endianness);
+                throw new UnityException("endianness の値が不正です：" + endianness);
             }
             headerReader.Skip(3); // reserved
             uint metadataSize = headerReader.U32();
             if (metadataSize > MaxMetadataSize || metadataSize > head.Length - HeaderSize)
             {
                 throw new UnityException(string.Format(
-                    "metadataSize 異常: {0}（可用 {1} bytes）", metadataSize, head.Length - HeaderSize));
+                    "metadataSize が不正です: {0}（使用可能 {1} bytes）", metadataSize, head.Length - HeaderSize));
             }
             long fileSize = headerReader.I64();
             if (fileSize < 0)
             {
-                throw new UnityException("fileSize 為負：" + fileSize);
+                throw new UnityException("fileSize が負です：" + fileSize);
             }
             long dataOffset = headerReader.I64();
             if (dataOffset < 0)
             {
-                throw new UnityException("dataOffset 為負：" + dataOffset);
+                throw new UnityException("dataOffset が負です：" + dataOffset);
             }
             if (fileSize != 0 && dataOffset > fileSize)
             {
                 throw new UnityException(string.Format(
-                    "dataOffset {0} 超過 fileSize {1}", dataOffset, fileSize));
+                    "dataOffset {0} が fileSize {1} を超えています", dataOffset, fileSize));
             }
             headerReader.I64(); // unknown
 
@@ -192,13 +192,13 @@ namespace WzComparerR2.UnityLib.Unity
                 if (byteStart < 0)
                 {
                     throw new UnityException(string.Format(
-                        "object {0} byteStart 為負: {1}", pathId, byteStart));
+                        "object {0} の byteStart が負です: {1}", pathId, byteStart));
                 }
                 uint byteSize = reader.U32();
                 int typeIndex = reader.I32(); // v16+ 是 types 表 index
                 if (typeIndex < 0 || typeIndex >= file.Types.Count)
                 {
-                    throw new UnityException("object type index 越界：" + typeIndex);
+                    throw new UnityException("object type index が範囲外です：" + typeIndex);
                 }
                 UnitySerializedType type = file.types[typeIndex];
                 if (fileSize != 0)
@@ -207,7 +207,7 @@ namespace WzComparerR2.UnityLib.Unity
                     if (objectEnd < dataOffset || objectEnd > fileSize)
                     {
                         throw new UnityException(string.Format(
-                            "object {0} 結尾 {1} 超過 fileSize {2}", pathId, objectEnd, fileSize));
+                            "object {0} の終端 {1} が fileSize {2} を超えています", pathId, objectEnd, fileSize));
                     }
                 }
                 file.objects.Add(new UnityObjectInfo(
@@ -252,12 +252,12 @@ namespace WzComparerR2.UnityLib.Unity
             int count = reader.I32();
             if (count < 0 || count > MaxTableEntries)
             {
-                throw new UnityException(string.Format("{0} 數量異常: {1}", label, count));
+                throw new UnityException(string.Format("{0} の数が不正です: {1}", label, count));
             }
             if (minEntrySize != 0 && count > reader.Remaining / minEntrySize)
             {
                 throw new UnityException(string.Format(
-                    "{0} 數量超出 metadata 剩餘空間: {1}（剩餘 {2} bytes）",
+                    "{0} の数が metadata の残り領域を超えています: {1}（残り {2} bytes）",
                     label, count, reader.Remaining));
             }
             return count;

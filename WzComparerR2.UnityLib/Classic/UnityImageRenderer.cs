@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using WzComparerR2.UnityLib.Images;
 using WzComparerR2.UnityLib.Unity;
@@ -607,7 +607,7 @@ namespace WzComparerR2.UnityLib.Classic
         {
             if (entry.IndexLocation == null)
             {
-                throw new UnityException("spritesheet 缺少圖片索引");
+                throw new UnityException("spritesheet に画像インデックスがありません");
             }
 
             WzssSprite? sprite;
@@ -617,7 +617,7 @@ namespace WzComparerR2.UnityLib.Classic
                 if (!string.Equals(asset.Path, sheetKey, StringComparison.Ordinal))
                 {
                     throw new UnityException(string.Format(
-                        "SpriteSheet asset 路徑不符: {0} != {1}", asset.Path, sheetKey));
+                        "SpriteSheet asset のパスが一致しません: {0} != {1}", asset.Path, sheetKey));
                 }
                 WzssSprite found = default(WzssSprite);
                 bool foundSprite = false;
@@ -715,7 +715,7 @@ namespace WzComparerR2.UnityLib.Classic
             {
                 if (pages.Count == 0)
                 {
-                    throw new UnityException("spritesheet 無 atlas 頁");
+                    throw new UnityException("spritesheet に atlas ページがありません");
                 }
                 AtlasPage page = pages[0];
                 // キャッシュ内のピクセルは直接反転できないため、コピーしてから処理します。
@@ -788,7 +788,7 @@ namespace WzComparerR2.UnityLib.Classic
             {
                 if (pages.Count == 0)
                 {
-                    throw new UnityException("spritesheet 無 atlas 頁");
+                    throw new UnityException("spritesheet に atlas ページがありません");
                 }
                 AtlasPage first = pages[0];
                 byte[] pixels = (byte[])first.Rgba.Clone();
@@ -864,20 +864,20 @@ namespace WzComparerR2.UnityLib.Classic
             if (location.BundleIndex < 0 || location.BundleIndex >= this.bundles.Count)
             {
                 throw new UnityException(string.Format(
-                    "bundle index {0} 越界（共 {1}）", location.BundleIndex, this.bundles.Count));
+                    "bundle index {0} が範囲外です（全 {1} 件）", location.BundleIndex, this.bundles.Count));
             }
             UnityFsBundle bundle = this.bundles[location.BundleIndex];
             if (location.NodeIndex < 0 || location.NodeIndex >= bundle.Nodes.Count)
             {
                 throw new UnityException(string.Format(
-                    "node index {0} 越界（共 {1}）", location.NodeIndex, bundle.Nodes.Count));
+                    "node index {0} が範囲外です（全 {1} 件）", location.NodeIndex, bundle.Nodes.Count));
             }
             UnityFsBundle.BundleNode node = bundle.Nodes[location.NodeIndex];
             long end = location.AbsoluteOffset + location.ByteSize;
             if (location.AbsoluteOffset < 0 || end > node.Size)
             {
                 throw new UnityException(string.Format(
-                    "物件範圍 {0}..{1} 超出 node {2} bytes",
+                    "オブジェクト範囲 {0}..{1} が node の {2} bytes を超えています",
                     location.AbsoluteOffset, end, node.Size));
             }
         }
@@ -935,7 +935,7 @@ namespace WzComparerR2.UnityLib.Classic
         {
             if (offset < 0 || offset > data.Length)
             {
-                throw new UnityException("payload offset 越界");
+                throw new UnityException("payload offset が範囲外です");
             }
             byte[] result = new byte[data.Length - offset];
             Buffer.BlockCopy(data, offset, result, 0, result.Length);
@@ -1134,13 +1134,13 @@ namespace WzComparerR2.UnityLib.Classic
         {
             if (float.IsNaN(value) || float.IsInfinity(value) || value < 0 || (!allowZero && value == 0))
             {
-                throw new UnityException(string.Format("Sprite rect {0} 異常: {1}", label, value));
+                throw new UnityException(string.Format("Sprite rect {0} が不正です: {1}", label, value));
             }
             float rounded = (float)Math.Round(value);
             if (Math.Abs(value - rounded) > 0.001 || rounded > int.MaxValue)
             {
                 throw new UnityException(string.Format(
-                    "Sprite rect {0} 不是有效整數像素: {1}", label, value));
+                    "Sprite rect {0} は有効な整数ピクセルではありません: {1}", label, value));
             }
             return (int)rounded;
         }

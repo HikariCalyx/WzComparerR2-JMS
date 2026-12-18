@@ -51,7 +51,7 @@ namespace WzComparerR2.UnityLib.Classic
             }
             if (utf8Json.Length > MaxLength)
             {
-                throw new UnityException("JSON 過大：" + utf8Json.Length + " bytes");
+                throw new UnityException("JSON が大きすぎます：" + utf8Json.Length + " bytes");
             }
             string text = Encoding.UTF8.GetString(utf8Json);
             if (text.Length > 0 && text[0] == '\uFEFF')
@@ -76,13 +76,13 @@ namespace WzComparerR2.UnityLib.Classic
                 this.SkipWhitespace();
                 if (this.End)
                 {
-                    throw new UnityException("JSON 解析失敗：內容為空");
+                    throw new UnityException("JSON の解析に失敗しました：内容が空です");
                 }
                 this.ParseValue(root, 0);
                 this.SkipWhitespace();
                 if (!this.End)
                 {
-                    throw this.Error("根值之後還有未解析的內容");
+                    throw this.Error("ルート値の後に未解析の内容があります");
                 }
             }
 
@@ -99,7 +99,7 @@ namespace WzComparerR2.UnityLib.Classic
             private UnityException Error(string message)
             {
                 return new UnityException(string.Format(
-                    "JSON 解析失敗：{0}（offset {1}）", message, this.index));
+                    "JSON の解析に失敗しました：{0}（offset {1}）", message, this.index));
             }
 
             private void SkipWhitespace()
@@ -120,7 +120,7 @@ namespace WzComparerR2.UnityLib.Classic
                 this.SkipWhitespace();
                 if (this.Peek() != expected)
                 {
-                    throw this.Error(string.Format("預期 '{0}'，實際為 '{1}'", expected, this.Peek()));
+                    throw this.Error(string.Format("'{0}' が必要ですが、実際は '{1}' です", expected, this.Peek()));
                 }
                 this.index++;
             }
@@ -129,12 +129,12 @@ namespace WzComparerR2.UnityLib.Classic
             {
                 if (depth > MaxDepth)
                 {
-                    throw this.Error("巢狀層級過深");
+                    throw this.Error("ネストが深すぎます");
                 }
                 this.SkipWhitespace();
                 if (this.End)
                 {
-                    throw this.Error("值不完整");
+                    throw this.Error("値が不完全です");
                 }
 
                 char c = this.Peek();
@@ -196,7 +196,7 @@ namespace WzComparerR2.UnityLib.Classic
                         this.index++;
                         return;
                     }
-                    throw this.Error("物件屬性之間缺少 ',' 或 '}'");
+                    throw this.Error("オブジェクトのプロパティ間に ',' または '}' がありません");
                 }
             }
 
@@ -229,7 +229,7 @@ namespace WzComparerR2.UnityLib.Classic
                         this.index++;
                         return;
                     }
-                    throw this.Error("陣列元素之間缺少 ',' 或 ']'");
+                    throw this.Error("配列の要素間に ',' または ']' がありません");
                 }
             }
 
@@ -252,7 +252,7 @@ namespace WzComparerR2.UnityLib.Classic
 
                     if (this.index >= this.text.Length)
                     {
-                        throw this.Error("字串轉義不完整");
+                        throw this.Error("文字列のエスケープが不完全です");
                     }
                     char escape = this.text[this.index++];
                     switch (escape)
@@ -268,23 +268,23 @@ namespace WzComparerR2.UnityLib.Classic
                         case 'u':
                             if (this.index > this.text.Length - 4)
                             {
-                                throw this.Error("\\u 轉義不完整");
+                                throw this.Error("\\u エスケープが不完全です");
                             }
                             int code;
                             if (!int.TryParse(
                                 this.text.Substring(this.index, 4),
                                 NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code))
                             {
-                                throw this.Error("\\u 轉義不是合法的十六進位");
+                                throw this.Error("\\u エスケープが有効な16進数ではありません");
                             }
                             builder.Append((char)code);
                             this.index += 4;
                             break;
                         default:
-                            throw this.Error("未知的轉義字元 '\\" + escape + "'");
+                            throw this.Error("未知のエスケープ文字 '\\" + escape + "'");
                     }
                 }
-                throw this.Error("字串未結束");
+                throw this.Error("文字列が終了していません");
             }
 
             private object ReadNumber()
@@ -310,7 +310,7 @@ namespace WzComparerR2.UnityLib.Classic
                 }
                 if (this.index == start)
                 {
-                    throw this.Error("無法辨識的值");
+                    throw this.Error("認識できない値です");
                 }
 
                 string token = this.text.Substring(start, this.index - start);
@@ -330,7 +330,7 @@ namespace WzComparerR2.UnityLib.Classic
                 double real;
                 if (!double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out real))
                 {
-                    throw this.Error("不是合法的數字 '" + token + "'");
+                    throw this.Error("有効な数値ではありません '" + token + "'");
                 }
                 return real;
             }
@@ -340,7 +340,7 @@ namespace WzComparerR2.UnityLib.Classic
                 if (this.index > this.text.Length - literal.Length
                     || string.CompareOrdinal(this.text, this.index, literal, 0, literal.Length) != 0)
                 {
-                    throw this.Error("預期 '" + literal + "'");
+                    throw this.Error("次の文字が必要です '" + literal + "'");
                 }
                 this.index += literal.Length;
             }

@@ -102,7 +102,7 @@ namespace WzComparerR2.UnityLib.Unity
                 }
 
                 default:
-                    throw new UnityException("未支援的 TextureFormat: " + format);
+                    throw new UnityException("サポートされていない TextureFormat です: " + format);
             }
         }
 
@@ -140,7 +140,7 @@ namespace WzComparerR2.UnityLib.Unity
                 if (imageEnd > objectData.Length)
                 {
                     throw new UnityException(string.Format(
-                        "inline image data 越界: {0}..{1}（物件 {2} bytes）",
+                        "inline image data が範囲外です: {0}..{1}（オブジェクト {2} bytes）",
                         texture.ImageDataOffset, imageEnd, objectData.Length));
                 }
                 raw = new byte[texture.ImageDataSize];
@@ -151,14 +151,14 @@ namespace WzComparerR2.UnityLib.Unity
                 if (string.IsNullOrEmpty(texture.StreamPath))
                 {
                     throw new UnityException(string.Format(
-                        "Texture2D {0} 無像素資料（inline=0 且無 stream path）", texture.Name));
+                        "Texture2D {0} にピクセルデータがありません（inline=0 かつ stream path なし）", texture.Name));
                 }
                 string[] parts = texture.StreamPath.Split('/');
                 string resourceName = parts[parts.Length - 1];
                 int resourceNode = bundle.FindNode(resourceName);
                 if (resourceNode < 0)
                 {
-                    throw new UnityException(".resS node 不存在: " + resourceName);
+                    throw new UnityException(".resS node が存在しません: " + resourceName);
                 }
                 raw = bundle.ReadNodeRange(resourceNode, (long)texture.StreamOffset, (int)texture.StreamSize);
             }
@@ -181,7 +181,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (rgba.Length != expected)
             {
                 throw new UnityException(string.Format(
-                    "flip_vertical 長度不符: {0} != {1}", rgba.Length, expected));
+                    "flip_vertical の長さが一致しません: {0} != {1}", rgba.Length, expected));
             }
             int stride = width * 4;
             byte[] row = new byte[stride];
@@ -203,7 +203,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (rgba.Length != pixelCount * 4)
             {
                 throw new UnityException(string.Format(
-                    "to_png 長度不符: {0} != {1}x{2}x4", rgba.Length, width, height));
+                    "to_png の長さが一致しません: {0} != {1}x{2}x4", rgba.Length, width, height));
             }
 
             byte[] raw = new byte[(rowBytes + 1) * height];
@@ -241,14 +241,14 @@ namespace WzComparerR2.UnityLib.Unity
             if (rgba.Length != expected)
             {
                 throw new UnityException(string.Format(
-                    "crop source 長度不符: {0} != {1}", rgba.Length, expected));
+                    "crop source の長さが一致しません: {0} != {1}", rgba.Length, expected));
             }
             if (width <= 0 || height <= 0
                 || x < 0 || y < 0
                 || x > imageWidth - width || y > imageHeight - height)
             {
                 throw new UnityException(string.Format(
-                    "crop 越界: ({0},{1},{2}x{3}) 超出 {4}x{5}",
+                    "crop が範囲外です: ({0},{1},{2}x{3}) は {4}x{5} を超えています",
                     x, y, width, height, imageWidth, imageHeight));
             }
 
@@ -266,13 +266,13 @@ namespace WzComparerR2.UnityLib.Unity
         {
             if (width <= 0 || height <= 0 || width > MaxTextureDimension || height > MaxTextureDimension)
             {
-                throw new UnityException(string.Format("貼圖尺寸異常: {0}x{1}", width, height));
+                throw new UnityException(string.Format("テクスチャのサイズが不正です: {0}x{1}", width, height));
             }
             long pixels = (long)width * height;
             if (pixels * 4 > MaxDecodedBytes)
             {
                 throw new UnityException(string.Format(
-                    "貼圖解碼後大小超過上限: {0} > {1}", pixels * 4, MaxDecodedBytes));
+                    "テクスチャのデコード後のサイズが上限を超えています: {0} > {1}", pixels * 4, MaxDecodedBytes));
             }
             return (int)pixels;
         }
@@ -282,7 +282,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (data.Length < needed)
             {
                 throw new UnityException(string.Format(
-                    "{0} 長度不足: {1} < {2}", label, data.Length, needed));
+                    "{0} の長さが不足しています: {1} < {2}", label, data.Length, needed));
             }
         }
 

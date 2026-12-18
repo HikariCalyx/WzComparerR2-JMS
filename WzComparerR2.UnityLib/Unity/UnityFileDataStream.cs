@@ -32,7 +32,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (offset < 0 || count < 0 || offset > this.length - count)
             {
                 throw new UnityException(string.Format(
-                    "檔案讀取越界：offset={0}, count={1}, length={2}", offset, count, this.length));
+                    "ファイルの読み取りが範囲外です：offset={0}, count={1}, length={2}", offset, count, this.length));
             }
             lock (this.syncRoot)
             {
@@ -44,7 +44,7 @@ namespace WzComparerR2.UnityLib.Unity
                     if (got <= 0)
                     {
                         throw new UnityException(string.Format(
-                            "檔案讀取不足：offset={0}，需要 {1} bytes，實際 {2} bytes", offset, count, read));
+                            "ファイルの読み取りが不足しています：offset={0}、{1} bytes 必要ですが、実際は {2} bytes です", offset, count, read));
                     }
                     read += got;
                 }

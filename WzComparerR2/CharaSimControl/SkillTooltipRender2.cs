@@ -751,7 +751,7 @@ namespace WzComparerR2.CharaSimControl
             if (Skill.Origin && !Skill.Invisible)
             {
                 string originSkillDesc = "オリジンスキルは行動不能に耐性を持つすべての敵を絶対行動不能状態にします。\r\n絶対行動不能状態は他の行動不能状態と別途の耐性時間を持ちます。";
-                string originSkillH = "攻撃が的中した場合、敵に10秒間絶対行動不能狀態異常を適用";
+                string originSkillH = "攻撃が的中した場合、敵に10秒間絶対行動不能状態異常を適用";
                 GearGraphics.DrawNewTooltipBack(g, 0, 0, bitmap.Width, 120);
                 GearGraphics.DrawPlainText(g, originSkillDesc, GearGraphics.ItemDetailFont, Color.FromArgb(175, 173, 255), region.LevelDescLeft, region.TextRight, ref picH, 16);
                 picH += 19;

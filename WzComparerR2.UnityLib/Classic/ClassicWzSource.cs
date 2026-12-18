@@ -668,14 +668,14 @@ namespace WzComparerR2.UnityLib.Classic
             if (location.ClassId != UnityClassIds.MonoBehaviour)
             {
                 throw new ClassicAssetException(string.Format(
-                    "{0} 不是 WZJS（class {1}），無法展開", imageKey, location.ClassId));
+                    "{0} は WZJS ではないため（class {1}）、展開できません", imageKey, location.ClassId));
             }
 
             byte[] payload = this.ReadEntry(location);
             UnityMonoBehaviourInfo mono = UnityObjectParsers.ParseMonoBehaviour(payload, true);
             if (mono.HeaderLength > payload.Length)
             {
-                throw new UnityException("MonoBehaviour header 越界: " + imageKey);
+                throw new UnityException("MonoBehaviour header が範囲外です: " + imageKey);
             }
             byte[] wzjsPayload = new byte[payload.Length - mono.HeaderLength];
             Buffer.BlockCopy(payload, mono.HeaderLength, wzjsPayload, 0, wzjsPayload.Length);

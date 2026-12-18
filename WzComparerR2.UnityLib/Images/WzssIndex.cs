@@ -251,7 +251,7 @@ namespace WzComparerR2.UnityLib.Images
             if (page == null)
             {
                 throw new UnityException(string.Format(
-                    "atlas 缺少第 {0} 頁（共 {1} 頁）", sprite.Page, atlas.Count));
+                    "atlas に {0} ページ目がありません（全 {1} ページ）", sprite.Page, atlas.Count));
             }
             WzssRect rect = sprite.Rect;
             byte[] cropped = UnityTexture.CropRgba(
@@ -269,7 +269,7 @@ namespace WzComparerR2.UnityLib.Images
             }
             if (payload.Length < 80)
             {
-                throw new UnityException("WZSS payload 太短");
+                throw new UnityException("WZSS payload が短すぎます");
             }
             Func<int, uint> header = index => (uint)(payload[index * 4]
                 | (payload[index * 4 + 1] << 8)
@@ -291,20 +291,20 @@ namespace WzComparerR2.UnityLib.Images
             }
             if (magic < 0)
             {
-                throw new UnityException("WZSS magic 不存在");
+                throw new UnityException("WZSS magic が存在しません");
             }
 
             long rectCount = header(7);
             if (rectCount > MaxRects)
             {
-                throw new UnityException(string.Format("WZSS rect 數量異常: {0}", rectCount));
+                throw new UnityException(string.Format("WZSS rect の数が不正です: {0}", rectCount));
             }
             long rectStart = magic + (long)header(8);
             long rectEnd = rectStart + rectCount * 16;
             if (rectStart < 0 || rectEnd > payload.Length)
             {
                 throw new UnityException(string.Format(
-                    "WZSS rect 區越界: count={0} off={1} len={2}", rectCount, header(8), payload.Length));
+                    "WZSS rect 領域が範囲外です: count={0} off={1} len={2}", rectCount, header(8), payload.Length));
             }
             List<WzssRect> rects = new List<WzssRect>((int)rectCount);
             for (int i = 0; i < rectCount; i++)
@@ -360,14 +360,14 @@ namespace WzComparerR2.UnityLib.Images
             long recordCount = header(11);
             if (recordCount > MaxLinks)
             {
-                throw new UnityException(string.Format("WZSS link 數量異常: {0}", recordCount));
+                throw new UnityException(string.Format("WZSS link の数が不正です: {0}", recordCount));
             }
             long recordStart = magic + (long)header(12);
             long recordEnd = recordStart + recordCount * 16;
             if (recordStart < 0 || recordEnd > payload.Length)
             {
                 throw new UnityException(string.Format(
-                    "WZSS link 區越界: count={0} len={1}", recordCount, payload.Length));
+                    "WZSS link 領域が範囲外です: count={0} len={1}", recordCount, payload.Length));
             }
 
             links = new List<WzssUolLink>();
@@ -382,7 +382,7 @@ namespace WzComparerR2.UnityLib.Images
                 if (frameIndex < 0 || frameIndex > frameCount)
                 {
                     throw new UnityException(string.Format(
-                        "WZSS link frame 索引越界: {0}/{1}", frameIndex, frameCount));
+                        "WZSS link frame インデックスが範囲外です: {0}/{1}", frameIndex, frameCount));
                 }
                 int? frame = frameIndex < frameCount ? frameIndex : (int?)null;
                 if (slot >= 0)
@@ -397,7 +397,7 @@ namespace WzComparerR2.UnityLib.Images
                 if (stringIndex >= strings.Length)
                 {
                     throw new UnityException(string.Format(
-                        "WZSS link 字串索引越界: {0}/{1}", stringIndex, strings.Length));
+                        "WZSS link 文字列インデックスが範囲外です: {0}/{1}", stringIndex, strings.Length));
                 }
                 links.Add(new WzssUolLink(strings[stringIndex], frame));
             }
@@ -408,14 +408,14 @@ namespace WzComparerR2.UnityLib.Images
             long count = header(0);
             if (count == 0 || count > 4096)
             {
-                throw new UnityException("WZSS atlas 頁數異常: " + count);
+                throw new UnityException("WZSS atlas のページ数が不正です: " + count);
             }
             long start = magic + 8L;
             long end = start + count * 4;
             if (end > payload.Length)
             {
                 throw new UnityException(string.Format(
-                    "WZSS 頁對照表越界: count={0} len={1}", count, payload.Length));
+                    "WZSS ページ対応表が範囲外です: count={0} len={1}", count, payload.Length));
             }
             int[] map = new int[count];
             for (int i = 0; i < map.Length; i++)
@@ -425,7 +425,7 @@ namespace WzComparerR2.UnityLib.Images
                 if (page < 0 || page >= count)
                 {
                     throw new UnityException(string.Format(
-                        "WZSS 頁對照表項越界: {0}/{1}", page, count));
+                        "WZSS ページ対応表の項目が範囲外です: {0}/{1}", page, count));
                 }
                 map[i] = page;
             }
@@ -438,14 +438,14 @@ namespace WzComparerR2.UnityLib.Images
             long frameCount = header(9);
             if (frameCount > MaxFrames)
             {
-                throw new UnityException("WZSS frame 數量異常: " + frameCount);
+                throw new UnityException("WZSS frame の数が不正です: " + frameCount);
             }
             long frameStart = magic + (long)header(10);
             long frameEnd = frameStart + frameCount * 20;
             if (frameStart < 0 || frameEnd > payload.Length)
             {
                 throw new UnityException(string.Format(
-                    "WZSS frame 區越界: count={0} len={1}", frameCount, payload.Length));
+                    "WZSS frame 領域が範囲外です: count={0} len={1}", frameCount, payload.Length));
             }
 
             FrameEntry[] frames = new FrameEntry[frameCount];
@@ -458,12 +458,12 @@ namespace WzComparerR2.UnityLib.Images
                 if (rectIndex < 0 || rectIndex >= rectCount)
                 {
                     throw new UnityException(string.Format(
-                        "WZSS frame 的 rect 索引越界: {0}/{1}", rectIndex, rectCount));
+                        "WZSS frame の rect インデックスが範囲外です: {0}/{1}", rectIndex, rectCount));
                 }
                 if (page < 0 || page >= pageCount)
                 {
                     throw new UnityException(string.Format(
-                        "WZSS frame 的 atlas 頁索引越界: {0}/{1}", page, pageCount));
+                        "WZSS frame の atlas ページインデックスが範囲外です: {0}/{1}", page, pageCount));
                 }
                 frames[i] = new FrameEntry(page, rectIndex);
             }
@@ -475,14 +475,14 @@ namespace WzComparerR2.UnityLib.Images
         {
             if (count > MaxStrings)
             {
-                throw new UnityException("WZSS 字串數量異常: " + count);
+                throw new UnityException("WZSS 文字列の数が不正です: " + count);
             }
             long tableStart = magic + (long)tableOffset;
             long tableBytes = ((long)count + 1) * 4;
             long tableEnd = tableStart + tableBytes;
             if (tableStart < 0 || tableEnd > payload.Length)
             {
-                throw new UnityException("WZSS 字串表越界");
+                throw new UnityException("WZSS 文字列テーブルが範囲外です");
             }
             long blobStart = magic + (long)blobOffset;
 
@@ -497,13 +497,13 @@ namespace WzComparerR2.UnityLib.Images
             {
                 if (offsets[i] > offsets[i + 1])
                 {
-                    throw new UnityException("WZSS 字串表 offset 不是遞增順序");
+                    throw new UnityException("WZSS 文字列テーブルの offset が昇順ではありません");
                 }
                 long start = blobStart + offsets[i];
                 long end = blobStart + offsets[i + 1];
                 if (start < 0 || end > payload.Length)
                 {
-                    throw new UnityException("WZSS 字串 blob 越界");
+                    throw new UnityException("WZSS 文字列 blob が範囲外です");
                 }
                 strings[i] = Encoding.UTF8.GetString(payload, (int)start, (int)(end - start));
             }
@@ -514,7 +514,7 @@ namespace WzComparerR2.UnityLib.Images
         {
             if (position < 0 || position > data.Length - 4)
             {
-                throw new UnityException("WZSS 資料截斷");
+                throw new UnityException("WZSS データが途中で切れています");
             }
             return data[position]
                 | (data[position + 1] << 8)

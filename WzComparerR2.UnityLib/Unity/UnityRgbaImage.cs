@@ -15,7 +15,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (width <= 0 || height <= 0 || rgba.Length != width * height * 4)
             {
                 throw new UnityException(string.Format(
-                    "RGBA 影像長度不符: {0}x{1} 需要 {2} bytes，實際 {3}",
+                    "RGBA 画像の長さが一致しません: {0}x{1} には {2} bytes が必要ですが、実際は {3} です",
                     width, height, (long)width * height * 4, rgba.Length));
             }
             this.Width = width;

@@ -131,7 +131,7 @@ namespace WzComparerR2.UnityLib.Classic
                 if (!IsImageCapableTag(detail.TypeTag))
                 {
                     throw new ClassicAssetException(string.Format(
-                        "{0} 不是可匯出圖片的節點（需為 Canvas 或 UOL）", path));
+                        "{0} は画像をエクスポートできるノードではありません（Canvas または UOL が必要です）", path));
                 }
                 byte[] png = this.GetImage(path);
                 if (png == null)
@@ -627,7 +627,7 @@ namespace WzComparerR2.UnityLib.Classic
         {
             if (string.IsNullOrEmpty(path))
             {
-                throw new ClassicAssetException("匯出路徑不可為空");
+                throw new ClassicAssetException("エクスポートパスを空にすることはできません");
             }
             string[] segments = path.Split('/');
             StringBuilder builder = new StringBuilder();
@@ -635,7 +635,7 @@ namespace WzComparerR2.UnityLib.Classic
             {
                 if (segment.Length == 0)
                 {
-                    throw new ClassicAssetException("匯出路徑含空白段落: " + path);
+                    throw new ClassicAssetException("エクスポートパスに空のセグメントが含まれています: " + path);
                 }
                 if (builder.Length > 0)
                 {

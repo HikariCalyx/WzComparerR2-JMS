@@ -90,7 +90,7 @@ namespace WzComparerR2.UnityLib.Images
                 if (page < 0 || page >= pageCount)
                 {
                     throw new UnityException(string.Format(
-                        "SpriteSheet asset 頁號越界: {0}/{1}", page, pageCount));
+                        "SpriteSheet asset のページ番号が範囲外です: {0}/{1}", page, pageCount));
                 }
                 WzssRect rect = new WzssRect(
                     cursor.ReadPixel(true), cursor.ReadPixel(true),
@@ -109,7 +109,7 @@ namespace WzComparerR2.UnityLib.Images
                 if (index < 0 || index > spriteCount)
                 {
                     throw new UnityException(string.Format(
-                        "SpriteSheet asset 別名序號越界: {0}/{1}", index, spriteCount));
+                        "SpriteSheet asset のエイリアス番号が範囲外です: {0}/{1}", index, spriteCount));
                 }
                 paths[name] = index != spriteCount ? index : (int?)null;
             }
@@ -155,7 +155,7 @@ namespace WzComparerR2.UnityLib.Images
             {
                 if (count < 0 || this.position > this.bytes.Length - count)
                 {
-                    throw new UnityException("SpriteSheet asset 資料越界");
+                    throw new UnityException("SpriteSheet asset のデータが範囲外です");
                 }
                 byte[] result = new byte[count];
                 Buffer.BlockCopy(this.bytes, this.position, result, 0, count);
@@ -179,7 +179,7 @@ namespace WzComparerR2.UnityLib.Images
                     || rounded > int.MaxValue)
                 {
                     throw new UnityException(string.Format(
-                        "SpriteSheet asset rect 不是有效整數像素: {0}", value));
+                        "SpriteSheet asset の rect は有効な整数ピクセルではありません: {0}", value));
                 }
                 return (int)rounded;
             }
@@ -189,7 +189,7 @@ namespace WzComparerR2.UnityLib.Images
                 int count = this.ReadInt32();
                 if (count < 0 || count > MaxItems)
                 {
-                    throw new UnityException("SpriteSheet asset 項目過多: " + count);
+                    throw new UnityException("SpriteSheet asset の項目が多すぎます: " + count);
                 }
                 return count;
             }
@@ -199,7 +199,7 @@ namespace WzComparerR2.UnityLib.Images
                 int length = this.ReadInt32();
                 if (length < 0 || length > MaxStringLength)
                 {
-                    throw new UnityException("SpriteSheet asset 字串過長: " + length);
+                    throw new UnityException("SpriteSheet asset の文字列が長すぎます: " + length);
                 }
                 string value = Encoding.UTF8.GetString(this.Take(length), 0, length);
                 int padding = (4 - length % 4) % 4;

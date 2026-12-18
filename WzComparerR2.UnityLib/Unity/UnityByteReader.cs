@@ -72,7 +72,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (aligned > this.length)
             {
                 throw new UnityException(string.Format(
-                    "對齊超出範圍：需要 {0} bytes，剩餘 {1} bytes", aligned - this.position, this.Remaining));
+                    "アラインメントが範囲外です：{0} bytes 必要ですが、残りは {1} bytes です", aligned - this.position, this.Remaining));
             }
             this.position = aligned;
         }
@@ -81,12 +81,12 @@ namespace WzComparerR2.UnityLib.Unity
         {
             if (count < 0)
             {
-                throw new UnityException("讀取長度不得為負：" + count);
+                throw new UnityException("読み取り長を負にすることはできません：" + count);
             }
             if (this.Remaining < count)
             {
                 throw new UnityException(string.Format(
-                    "資料截斷：需要 {0} bytes，剩下 {1} bytes（at offset {2}）",
+                    "データが途中で切れています：{0} bytes 必要ですが、残りは {1} bytes です（at offset {2}）",
                     count, this.Remaining, this.position));
             }
             byte[] result = new byte[count];
@@ -181,7 +181,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (end >= this.length)
             {
                 throw new UnityException(string.Format(
-                    "C 字串未結束（at offset {0}）", this.position));
+                    "C 文字列が終了していません（at offset {0}）", this.position));
             }
             string value = Encoding.UTF8.GetString(this.buffer, this.start + this.position, end - this.position);
             this.position = end + 1;
@@ -195,7 +195,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (len < 0 || len > this.Remaining)
             {
                 throw new UnityException(string.Format(
-                    "字串長度不合理: {0}（剩餘 {1}）", len, this.Remaining));
+                    "文字列の長さが不正です: {0}（残り {1}）", len, this.Remaining));
             }
             string value = Encoding.UTF8.GetString(this.buffer, this.start + this.position, len);
             this.position += len;
@@ -210,7 +210,7 @@ namespace WzComparerR2.UnityLib.Unity
             if (len < 0 || len > this.Remaining)
             {
                 throw new UnityException(string.Format(
-                    "byte vector 長度不合理: {0}（剩餘 {1}）", len, this.Remaining));
+                    "byte vector の長さが不正です: {0}（残り {1}）", len, this.Remaining));
             }
             byte[] value = this.Take(len);
             this.Align4();
