@@ -543,6 +543,147 @@ namespace WzComparerR2.UnityLib.Classic
         }
 
         /// <summary>
+        /// Classic で分割されたクエストアセットを、従来の WZ 形式の img ノードに組み立てます:
+        /// <c>&lt;id&gt;/QuestInfo</c>（QuestInfo img の内容 + 表示テキスト）と <c>&lt;id&gt;/Check</c>。
+        /// <para>
+        /// クエストの表示テキスト（name / 段階説明 0・1・2 / demandSummary / rewardSummary）は
+        /// クエスト img 自体ではなく文字列テーブル <c>String/&lt;locale&gt;/QuestData/&lt;id&gt;</c>
+        /// にあるため、ここで両者をマージします（<see cref="Quest.CreateFromNode"/> が読める形）。
+        /// 文字列テーブルが無い、または該当クエストが無い場合は null を返します。
+        /// </para>
+        /// </summary>
+        public static Wz_Node BuildQuestImage(ClassicWzSource source, int questId)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            Wz_Node questNode = source.StringTables == null ? null : source.StringTables.QuestNode;
+            if (questNode == null)
+            {
+                return null;
+            }
+
+            string id = questId.ToString();
+            Wz_Node dataNode = FindChildByNameCI(questNode, "QuestData");
+            Wz_Node stringEntry = null;
+            foreach (Wz_Node node in (IEnumerable<Wz_Node>)dataNode?.Nodes ?? System.Array.Empty<Wz_Node>())
+            {
+                if (string.Equals(node.Text.Replace(".img", string.Empty), id, StringComparison.Ordinal))
+                {
+                    stringEntry = FindChildByNameCI(node, "QuestInfo") ?? node;
+                    break;
+                }
+            }
+            if (stringEntry == null)
+            {
+                return null;
+            }
+
+            Wz_Node img = new Wz_Node(id);
+            Wz_Node info = img.Nodes.Add("QuestInfo");
+
+            // まずクエスト img（Quest/QuestInfo.img/<id>）のフィールドを写します。name はプレースホルダー
+            // （空値）のことがあるので写さず、後段で文字列テーブルの name に統一します。
+            Wz_Node questInfoImg = source.FindNode("Quest/QuestInfo.img/" + id);
+            if (questInfoImg != null)
+            {
+                CopyChildrenExcept(questInfoImg, info, "name");
+            }
+
+            // 文字列テーブルの表示テキストで上書き（表示テキストは文字列テーブルが正）。
+            string name = FindChildByNameCI(stringEntry, "name").GetValueEx<string>(null);
+            Wz_Node stringInfo = FindChildByNameCI(stringEntry, "Info");
+            foreach (Wz_Node node in (IEnumerable<Wz_Node>)stringInfo?.Nodes ?? System.Array.Empty<Wz_Node>())
+            {
+                if (node.Value == null)
+                {
+                    continue;
+                }
+                string value = node.GetValueEx<string>(null);
+                int stage;
+                if (int.TryParse(node.Text, out stage))
+                {
+                    SetOrAddValue(info, stage.ToString(), value);
+                    continue;
+                }
+                switch (node.Text.ToLowerInvariant())
+                {
+                    case "demandsummary":
+                        SetOrAddValue(info, "demandSummary", value);
+                        break;
+                    case "rewardsummary":
+                        SetOrAddValue(info, "rewardSummary", value);
+                        break;
+                }
+            }
+            SetOrAddValue(info, "name", string.IsNullOrEmpty(name) ? "未知のクエスト" : name);
+
+            // Check img（ターゲット NPC / モブなど）。
+            Wz_Node check = source.FindNode("Quest/Check/" + id);
+            if (check != null)
+            {
+                Wz_Node checkImg = img.Nodes.Add("Check");
+                CopyChildren(check, checkImg);
+            }
+
+            return img;
+        }
+
+        private static Wz_Node FindChildByNameCI(Wz_Node parent, string name)
+        {
+            if (parent == null || name == null)
+            {
+                return null;
+            }
+            Wz_Node child = parent.Nodes[name];
+            if (child != null)
+            {
+                return child;
+            }
+            foreach (Wz_Node candidate in parent.Nodes)
+            {
+                if (string.Equals(candidate.Text, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        private static void CopyChildren(Wz_Node from, Wz_Node to)
+        {
+            CopyChildrenExcept(from, to, null);
+        }
+
+        private static void CopyChildrenExcept(Wz_Node from, Wz_Node to, string excludeName)
+        {
+            if (from == null || to == null)
+            {
+                return;
+            }
+            foreach (Wz_Node child in from.Nodes)
+            {
+                if (excludeName != null && string.Equals(child.Text, excludeName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                to.Nodes.Add((Wz_Node)child.Clone());
+            }
+        }
+
+        private static void SetOrAddValue(Wz_Node parent, string name, object value)
+        {
+            Wz_Node child = FindChildByNameCI(parent, name);
+            if (child == null)
+            {
+                child = parent.Nodes.Add(name);
+            }
+            child.Value = value;
+        }
+
+        /// <summary>
         /// アクションフレーム遅延の合計（各フレームの <c>delay</c> の絶対値を加算）。
         /// null または delay がない場合は 0 を返します。
         /// </summary>
