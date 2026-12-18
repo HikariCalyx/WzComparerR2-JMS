@@ -16,7 +16,7 @@ namespace WzComparerR2.UnityLib.Audio
     /// <para>
     /// 再構築方法（参考実装 ClassicMS-MPST の <c>audio.rs</c> と同じ）:
     /// sample header の VORBISDATA chunk から crc32 を取得し、埋め込み setup テーブルを引きます
-    /// （<c>Audio/vorbis_setups.bin</c>、13 組、Fmod5Sharp の
+    /// （<c>Audio/vorbis_setups.bin</c>、161 組、Fmod5Sharp（MIT）の
     /// <c>vorbis_headers_converted.json</c> 由来）。info / comment / setup の 3 つの header packet を自前で組み立て、
     /// さらに u16 プレフィックス付きの Vorbis packet を block flag に従って granule 位置を積み上げながら Ogg page にまとめます。
     /// 出力はそのまま再生／エクスポートできます。
@@ -403,7 +403,7 @@ namespace WzComparerR2.UnityLib.Audio
             SetupEntry setup;
             if (!GetSetups().TryGetValue(setupCrc.Value, out setup))
             {
-                throw new UnityException(string.Format(
+                throw new UnsupportedAudioException(string.Format(
                     "未知の vorbis setup crc32: {0:x8}", setupCrc.Value));
             }
             int[] blockFlags = GetBlockFlags(setup.Header, setup.SeekBit);

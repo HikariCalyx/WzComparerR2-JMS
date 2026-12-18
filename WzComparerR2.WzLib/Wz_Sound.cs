@@ -38,6 +38,13 @@ namespace WzComparerR2.WzLib
         /// <summary>非 WZ ソースの長さ（ミリ秒。WZ ソースでは null）。</summary>
         public int? ExternalMs { get; set; }
 
+        /// <summary>
+        /// 非 WZ ソースのデータ長（バイト。WZ ソースでは null）。
+        /// 設定すると <see cref="DataLength"/> はこの値を返し、<see cref="DataProvider"/> を呼び出して
+        /// デコード／変換することはありません（比較や一覧表示でサウンドを展開せずに済みます）。
+        /// </summary>
+        public int? ExternalDataLength { get; set; }
+
         /// <summary>非 WZ ソースのサウンド形式。設定するとデータ内容からの推測を行いません。</summary>
         public Wz_SoundType? ExternalSoundType { get; set; }
 
@@ -112,6 +119,10 @@ namespace WzComparerR2.WzLib
         {
             get
             {
+                if (this.ExternalDataLength.HasValue)
+                {
+                    return this.ExternalDataLength.Value;
+                }
                 if (this.DataProvider != null)
                 {
                     byte[] data = this.GetProviderData();
