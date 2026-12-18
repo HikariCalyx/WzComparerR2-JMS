@@ -49,6 +49,15 @@ namespace WzComparerR2.WzLib
         private Stream stream;
         private Wz_CryptoKeyType encType;
         private List<MinorPatchEntry> minorPatches;
+        private bool patchOnly;
+
+        /// <summary>マイナーパッチで新規作成された img（元ファイルに実体がなく、内容はパッチのみ）かどうか。</summary>
+        public bool IsPatchOnly => this.patchOnly;
+
+        internal void MarkAsPatchOnly()
+        {
+            this.patchOnly = true;
+        }
 
         private sealed class MinorPatchEntry
         {
@@ -183,6 +192,17 @@ namespace WzComparerR2.WzLib
 
         public virtual bool TryExtract(out Exception e)
         {
+            if (this.patchOnly)
+            {
+                // 実体を持たない img: 展開済みでなければパッチのみから内容を構築します。
+                if (!this.extr)
+                {
+                    this.extr = true;
+                    this.ApplyMinorPatches();
+                }
+                e = null;
+                return true;
+            }
             if (!this.extr)
             {
                 if (this.stream == null)
@@ -339,6 +359,10 @@ namespace WzComparerR2.WzLib
 
         public virtual Stream OpenRead()
         {
+            if (this.patchOnly)
+            {
+                throw new NotSupportedException("マイナーパッチで追加された img にはデータストリームがありません: " + this.Name);
+            }
             if (this.WzFile == null)
             {
                 // 非 WZ ファイルソースの img（例: Unity アセット）にはデータストリームがありません。
